@@ -79,6 +79,17 @@ def test_root_is_a_readable_health_check():
     assert body["links"]["api_docs"] == "/docs"
 
 
+def test_ui_page_is_served_as_html():
+    r = client.get("/ui")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert "<html" in r.text and "/jobs?" in r.text
+
+
+def test_root_links_to_the_ui_page():
+    assert client.get("/").json()["links"]["web_page"] == "/ui"
+
+
 def test_jobs_returns_json_list_newest_first():
     r = client.get("/jobs")
     assert r.status_code == 200

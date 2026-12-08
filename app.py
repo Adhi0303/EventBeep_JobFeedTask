@@ -4,9 +4,11 @@ Run locally:  python -m uvicorn app:app --reload
 Docs:         http://127.0.0.1:8000/docs
 """
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, Query, Response
+from fastapi.responses import FileResponse
 
 from jobfeed.feed import load, search
 
@@ -30,6 +32,7 @@ def root():
         "service": "Fresher Job Feed",
         "jobs_in_data": len(get_jobs()),
         "links": {
+            "web_page": "/ui",
             "all_fresher_jobs": "/jobs",
             "pune_analyst_example": "/jobs?city=Pune&q=analyst",
             "api_docs": "/docs",
@@ -41,6 +44,12 @@ def root():
             "limit": "max number of results (1-500)",
         },
     }
+
+
+@app.get("/ui", include_in_schema=False)
+def ui():
+    """The mobile-first web page; it fetches its data from /jobs."""
+    return FileResponse(Path(__file__).parent / "static" / "index.html", media_type="text/html")
 
 
 @app.get("/jobs")

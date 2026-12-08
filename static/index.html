@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresher Jobs</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#5f6b7a; --line:#e3e7ec; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:1; background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; }
+  h1 { font-size:1.15rem; margin:0 0 10px; }
+  .filters { display:grid; gap:8px; max-width:720px; margin:0 auto; }
+  input, select { width:100%; padding:10px 12px; font:inherit; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  label.toggle { display:flex; align-items:center; gap:8px; font-size:.95rem; color:var(--mute); }
+  label.toggle input { width:auto; }
+  main { max-width:720px; margin:0 auto; padding:12px 16px 32px; }
+  #status { color:var(--mute); font-size:.9rem; margin:4px 0 12px; min-height:1.3em; }
+  #list { display:grid; gap:10px; padding:0; margin:0; list-style:none; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card h2 { font-size:1.02rem; margin:0 0 2px; }
+  .company { color:var(--mute); margin:0 0 10px; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .chip { font-size:.8rem; padding:2px 8px; border-radius:999px; background:#eef2f7; color:#3b4654; }
+  .card-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .date { font-size:.85rem; color:var(--mute); }
+  a.apply { padding:8px 16px; border-radius:8px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; }
+  .empty { text-align:center; padding:32px 8px; color:var(--mute); }
+  .empty p { margin:0 0 12px; }
+  button { font:inherit; padding:8px 16px; border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:8px; cursor:pointer; }
+  @media (min-width:600px) { .filters { grid-template-columns:1fr 200px; } label.toggle { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fresher Jobs</h1>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search job title, e.g. analyst" aria-label="Search job title">
+    <select id="city" aria-label="City"><option value="">All cities</option></select>
+    <label class="toggle"><input id="fresh" type="checkbox" checked> Freshers only</label>
+  </div>
+</header>
+<main>
+  <div id="status" role="status" aria-live="polite"></div>
+  <ul id="list"></ul>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const q = $("q"), city = $("city"), fresh = $("fresh"), statusEl = $("status"), list = $("list");
+let seq = 0, slowTimer, debounce;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function fmtDate(s) {
+  const d = new Date(s + "T00:00:00");
+  return isNaN(d) ? s : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+async function api(params) {
+  const res = await fetch("/jobs?" + new URLSearchParams(params));
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+function card(j) {
+  const li = el("li", "card");
+  const meta = el("div", "meta");
+  meta.append(el("span", "chip", j.city), el("span", "chip", j.experience));
+  const apply = el("a", "apply", "Apply");
+  apply.href = j.url; apply.target = "_blank"; apply.rel = "noopener";
+  const foot = el("div", "card-foot");
+  foot.append(el("span", "date", "Posted " + fmtDate(j.posted_on)), apply);
+  li.append(el("h2", "", j.title), el("p", "company", j.company), meta, foot);
+  return li;
+}
+function message(text, label, onClick) {
+  const li = el("li", "empty");
+  const btn = el("button", "", label);
+  btn.type = "button"; btn.onclick = onClick;
+  li.append(el("p", "", text), btn);
+  list.replaceChildren(li);
+}
+function reset() { q.value = ""; city.value = ""; fresh.checked = true; load(); }
+
+async function load() {
+  const mine = ++seq;
+  list.replaceChildren();
+  statusEl.textContent = "Loading jobs…";
+  clearTimeout(slowTimer);
+  slowTimer = setTimeout(() => {
+    if (mine === seq) statusEl.textContent = "Still loading… the free Render server may be waking up (this can take up to a minute).";
+  }, 3000);
+  const params = { fresher_only: fresh.checked };
+  if (city.value) params.city = city.value;
+  if (q.value.trim()) params.q = q.value.trim();
+  try {
+    const jobs = await api(params);
+    if (mine !== seq) return;
+    clearTimeout(slowTimer);
+    statusEl.textContent = jobs.length + (jobs.length === 1 ? " job" : " jobs");
+    if (jobs.length) list.append(...jobs.map(card));
+    else message("No jobs match these filters.", "Reset filters", reset);
+  } catch (e) {
+    if (mine !== seq) return;
+    clearTimeout(slowTimer);
+    statusEl.textContent = "";
+    message("Could not load jobs.", "Try again", load);
+  }
+}
+
+q.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(load, 300); });
+city.addEventListener("change", load);
+fresh.addEventListener("change", load);
+api({ fresher_only: false }).then((jobs) => {
+  [...new Set(jobs.map((j) => j.city))].sort().forEach((c) => city.append(new Option(c, c)));
+}).catch(() => {});
+load();
+</script>
+</body>
+</html>
