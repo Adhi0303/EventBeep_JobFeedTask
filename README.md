@@ -1,49 +1,100 @@
 # job-feed-starter
 
-Fresher job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed, and `app.py` serves it as a JSON API with city and title search.
+Fresher job feed in Python + FastAPI: cleans `data/jobs.json` (325 fictional posts) into a deduped, normalized feed with city/title search and a mobile-first web UI.
 
-**Live:** https://eventbeep-jobfeedtask.onrender.com/ · [web page](https://eventbeep-jobfeedtask.onrender.com/ui) · [example](https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst) · [docs](https://eventbeep-jobfeedtask.onrender.com/docs)
-(Render free tier: the first request after about 15 idle minutes can take up to a minute.)
+---
 
-## What was asked and what was done
+## Live Links & Auto CI
 
-| Asked (`ISSUE.md`) | Status |
+| Resource | URL |
 |---|---|
-| Make the 3 failing tests pass without editing them | Done. `tests/test_feed.py` is untouched. |
-| Backend: `search(jobs, city=None, role_contains=None, fresher_only=True)` | Done in `jobfeed/feed.py`. |
-| Backend: `GET /jobs?city=Pune&q=analyst`, JSON, newest first | Done in `app.py`, deployed on Render. |
-| `NOTES.md`, max 10 lines | Done. |
-| Frontend track | Optional extra, not the main track: a small page at `/ui` on top of the API. |
+| **Mobile-First Web UI** | https://eventbeep-jobfeedtask.onrender.com/ui |
+| **API Health Check** | https://eventbeep-jobfeedtask.onrender.com/ |
+| **Sample Query (`Pune` + `analyst`)** | https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst |
+| **Interactive Swagger Docs** | https://eventbeep-jobfeedtask.onrender.com/docs |
+| **GitHub Repo** | https://github.com/Adhi0303/EventBeep_JobFeedTask |
+| **Auto CI (GitHub Actions)** | https://github.com/Adhi0303/EventBeep_JobFeedTask/actions |
 
-## What was fixed
+> **Render free tier:** If idle for ~15 minutes, the first request can take up to ~1 minute to wake up.
 
-- `normalize_city`: alias lookup now ignores case.
-- `min_years`: takes the smallest number, so `"0-2 yrs"` is 0.
-- `dedupe`: ignores case, city aliases and URL tracking params (`?utm_source=...`).
-- `fresher_feed` (no test caught this): it deduped before filtering, so senior posts hid fresher ones. Now it filters first. Feed: 164 → 176 posts.
+---
 
-## Extras
+## Task Checklist (`ISSUE.md`)
 
-- `search()` matches cities by alias (`bangalore` finds Bengaluru), ignores case in titles, sorts newest first with an `id` tie-break, never mutates its input, and dedupes even with `fresher_only=False`.
-- Web page at `/ui` (`static/index.html`, plain HTML/CSS/JS, no build step): city filter, title search, freshers-only toggle, result count, loading state, job cards with an Apply link, empty state with Reset. Checked at a 360px viewport.
-- API: `limit` parameter (1–500, else 422), `fresher_only`, total count in the `X-Total-Count` header, a health check at `/` and interactive docs at `/docs`.
-- 30 extra tests (33 total) in `tests/test_extra.py` and `tests/test_search.py`; 8 of the 10 in `test_extra.py` fail on the original code.
-- `load()` works from any folder and reads UTF-8; missing fields don't crash; `conftest.py` makes plain `pytest -q` work.
-- GitHub Actions runs the tests on every push.
+| Requirement | Status |
+|---|---|
+| Fix 3 failing tests without editing `tests/test_feed.py` | ✅ Done (`tests/test_feed.py` untouched) |
+| Backend: `search(jobs, city=None, role_contains=None, fresher_only=True)` | ✅ Done in `jobfeed/feed.py` |
+| Backend: `GET /jobs?city=Pune&q=analyst`, JSON sorted newest first | ✅ Done in `app.py` + live on Render |
+| `NOTES.md` (max 10 lines) | ✅ Done (10 lines) |
+| Frontend UI (optional extra on top of API) | ✅ Bonus `/ui` page (`static/index.html`) |
 
-## Run it
+---
 
+## API Routes & Request / Response
+
+| Method & Route | Description |
+|---|---|
+| `GET /` | Health check JSON, dataset count (`325`), endpoint links, and param guide |
+| `GET /jobs` | Filtered JSON list sorted newest first (`posted_on` desc, `id` asc tie-break) |
+| `GET /ui` | Plain HTML/CSS/JS mobile-first UI consuming `/jobs` |
+| `GET /docs` | Auto-generated OpenAPI / Swagger UI |
+
+**Query parameters for `GET /jobs` (all optional):**
+- `city` — City or alias, case-insensitive (`bangalore` → `Bengaluru`, `gurgaon` → `Gurugram`, `delhi` → `New Delhi`, `navi mumbai` → `Mumbai`)
+- `q` — Case-insensitive substring match on job `title`
+- `fresher_only` — `true` (default, `176` posts) or `false` (`231` deduped posts across all levels)
+- `limit` — Max items to return (`1–500`; invalid values return `422`)
+- **Response header:** `X-Total-Count` reports total matches before `limit`
+
+**Sample Request:**
+```http
+GET https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst
 ```
+
+**Sample Response (`200 OK`, `X-Total-Count: 1`):**
+```json
+[
+  {
+    "id": "J156",
+    "title": "Data Analyst",
+    "company": "Acme Labs",
+    "city": "Pune",
+    "experience": "0-2 yrs",
+    "posted_on": "2026-11-13",
+    "url": "https://jobs.example.com/156"
+  }
+]
+```
+
+---
+
+## What Was Fixed & Added
+
+- **`normalize_city`:** Case-insensitive alias lookup (`c.lower()`), falling back to `.title()`.
+- **`min_years`:** Uses `min(...)` instead of `nums[-1]`, so `"0-2 yrs"` → `0` and `"1-3 years"` → `1`.
+- **`dedupe`:** Case-insensitive `(company, title, normalized_city)` key plus canonical URL check (strips `?query`, `#fragment`, trailing `/`).
+- **`fresher_feed`:** Filters freshers *before* deduping so senior posts don't hide fresher posts (`164 → 176` posts).
+- **Hardening & Extras:** UTF-8 + path-safe `load()`, `None`-safe field access, `/ui` page (sticky search, city filter, freshers-only toggle, result count, reset state), and `30` extra tests (`33` total).
+
+---
+
+## Auto CI & Local Setup
+
+GitHub Actions (`.github/workflows/test.yml`) runs `python -m pytest -q` on Python `3.12` on every `push` and `pull_request`.
+
+```bash
 python -m pip install -r requirements.txt
-python -m pytest -q                      # tests (one test: add ::test_name)
-python -m uvicorn app:app --reload       # API on http://127.0.0.1:8000
+python -m pytest -q                 # runs all 33 tests
+python -m uvicorn app:app --reload  # local API at http://127.0.0.1:8000
 ```
 
-`GET /jobs` parameters (all optional): `city`, `q` (title text), `fresher_only` (default `true`), `limit`.
+---
 
-## Known limits
+## Key Files & Known Limits
 
-- Duplicates are matched on company + title + city (as the original docstring says), which also drops about 69 posts that may be different jobs. See `NOTES.md`.
-- `"International"` would count as an internship and `"6 months"` is read as 6 years; neither appears in the data.
-
-More: `NOTES.md` (what broke and what changed), `PROMPTS.md` (AI prompts used), `MODULES.md` (work list and status).
+- **Files:** `jobfeed/feed.py` (core logic), `app.py` (FastAPI), `static/index.html` (UI), `tests/test_feed.py` (untouched), `tests/test_extra.py` + `tests/test_search.py` (30 tests), `NOTES.md`, `PROMPTS.md`, `MODULES.md`.
+- **Known limits (documented in `NOTES.md`):**
+  - Dedupe follows the docstring `(company, title, city)` rule, dropping `~69` same-key posts with different dates/IDs (URL-only dedupe would yield `~206` freshers).
+  - `"intern"` substring matching would match `"International"`, and `"6 months"` would parse as `6` years (neither appears in `data/jobs.json`).
+  - Experience-only filtering trusts `experience` even when `title` contradicts it (e.g., `J002` `"Senior Software Engineer"` + `"Fresher"`).
