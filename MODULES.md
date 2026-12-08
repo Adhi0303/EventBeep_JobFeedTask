@@ -3,8 +3,8 @@
 Priority order: P0 first, then P1, then P2 if time allows (budget is 60–90 min).
 Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a known limit)
 
-**Progress:** Steps 1–8 done. Backend track chosen. 31 tests pass (3 original + 10 extra + 18 search/API). Fresher feed = 176 posts. Latest code commit: `2d04f34`.
-**Next:** requirements.txt + README, deploy, `NOTES.md`, final check, submit.
+**Progress:** Steps 1–8 done, plus packaging. Backend track chosen. 31 tests pass (3 original + 10 extra + 18 search/API), also in a clean venv. Fresher feed = 176 posts. Latest code commit: `2d04f34`.
+**Next:** deploy on Render (user does it), then README live URL, `NOTES.md`, final check, submit.
 
 ---
 
@@ -25,6 +25,7 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 - ⏳ `NOTES.md`, max **10 lines**: what broke, what changed, what was thrown away.
 - ✅ Public GitHub repo, pushed after every step.
 - 🟡 `PROMPTS.md` is updated every iteration; paste it into the form at the end.
+- ✅ `CLAUDE.md` refreshed for the fixed codebase (`6ffdf50`).
 
 ---
 
@@ -60,11 +61,11 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 2. ✅ `conftest.py` so `pytest -q` works.
 3. ✅ **HTTP layer:** `app.py` (FastAPI). `GET /` health check with links, `GET /jobs` with `city`, `q`, `fresher_only`, `limit` (1–500, else 422), `X-Total-Count` header, data loaded once, `/docs` for free.
 4. 🟡 `limit` ✅; ➖ `GET /cities` skipped (not required).
-5. ⏳ `requirements.txt` (fastapi, uvicorn, httpx for `TestClient`, pytest) + README update (it still says "Three tests fail today"; add run commands and the live URL).
-6. ⏳ GitHub Actions workflow running `pytest` on push.
+5. 🟡 `requirements.txt` ✅ (`0317a65`, fastapi, uvicorn, httpx, pytest) and README ✅ (setup, tests, run, endpoints). ⏳ Add the live URL after deploy.
+6. ✅ GitHub Actions workflow `.github/workflows/test.yml` running `pytest` on push (`6ffdf50`). ⏳ Check the first run is green on GitHub.
 7. ⏳ `NOTES.md` (10 honest lines).
 8. 🟡 `PROMPTS.md` kept up to date every iteration.
-9. ⏳ **Deploy** the API (Render / Railway / Vercel) and put the URL in the README.
+9. ⏳ **Deploy** on Render free tier (build `pip install -r requirements.txt`, start `uvicorn app:app --host 0.0.0.0 --port $PORT`) and put the URL in the README.
 
 **Out of scope (on purpose):** database, auth, Docker, React/SPA tooling, caching, CORS, rewriting the module structure.
 
@@ -72,8 +73,8 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 
 ## What's pending, in order
 
-1. `requirements.txt` and README (run commands, endpoints, test command).
-2. Deploy the API; check `/` and `/jobs?city=Pune&q=analyst` on the live URL.
-3. `NOTES.md` (10 lines) and `CLAUDE.md` refresh (its bug list is out of date).
-4. Optional: GitHub Actions workflow.
+1. Deploy on Render (user); check `/` and `/jobs?city=Pune&q=analyst` on the live URL.
+2. Add the live URL to the README.
+3. `NOTES.md` (10 lines max).
+4. Confirm the GitHub Actions run is green.
 5. Final `PROMPTS.md` check, confirm the repo is public, submit the form before **Thu 10 Dec 2026, 11:59 pm IST** (joining date, commute, 12-month goal, expected CTC).

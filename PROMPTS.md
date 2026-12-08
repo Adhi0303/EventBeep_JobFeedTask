@@ -40,3 +40,10 @@ Tool: Claude Code (Anthropic), run inside this repo. Prompts are condensed from 
    - `tests/test_search.py` covering `search()` and FastAPI `TestClient` cases; run `python -m pytest -q`; update `PROMPTS.md`; commit and push.
    - After every iteration, update `MODULES.md` and `PROMPTS.md`.
    *Outcome:* `2d04f34`. 31 tests pass; live server checked (`/`, `/jobs?city=Pune&q=analyst`, `/docs`, `limit=0` → 422).
+
+10. **Packaging, CI, Render.** Use Render's free tier.
+    - Create `requirements.txt` (fastapi, uvicorn, httpx, pytest); update `README.md` with setup, test and run instructions.
+    - Refresh `CLAUDE.md` for the fixed codebase; add `.github/workflows/test.yml` running pytest on push.
+    - Update `MODULES.md` and `PROMPTS.md`; commit; push to `main`.
+    - Give exact step-by-step Render deploy instructions. After the live URL is sent back: add it to `README.md` and write `NOTES.md` (max 10 lines).
+    *Outcome:* `0317a65` (requirements, README; verified in a clean venv: 31 passed), `6ffdf50` (CLAUDE.md, CI workflow). Render steps given; waiting for the live URL.
