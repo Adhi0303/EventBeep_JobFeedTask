@@ -1,66 +1,76 @@
 # MODULES.md: work list for job-feed-starter
 
-Priority order: fix all of P0 first, then P1, then P2 only if time allows (budget is 60–90 min).
+Priority order: P0 first, then P1, then P2 if time allows (budget is 60–90 min).
+Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a known limit)
+
+**Progress:** Steps 1–7 done (commits `45463e6`…`4a797da`). 3/3 original tests + 10 extra tests pass; fresher feed = 176 posts. **Next: Step 8, choose the track (Backend recommended).**
 
 ---
 
 ## P0: Known problems and constraints (must do)
 
-### Bugs (each one breaks a test in `tests/test_feed.py`)
-| # | Function | Bug | Test that proves it |
+### Bugs (each one broke a test in `tests/test_feed.py`)
+| # | Function | Bug | Status |
 |---|---|---|---|
-| 1 | `normalize_city` | Alias lookup uses `city.strip()`, but `CITY_ALIASES` keys are lowercase, so `"Bangalore"` stays `"Bangalore"` | `test_city_aliases_ignore_case` |
-| 2 | `min_years` | Returns `nums[-1]` (largest number), so `"0-2 yrs"` → 2 and `"1-3 years"` → 3; these freshers get dropped | `test_min_years_takes_the_lowest_number` |
-| 3 | `dedupe` | Key `(company, title, city)` is case-sensitive, ignores city aliases, and ignores tracking params in `url` | `test_dedupe_ignores_case_and_tracking_params` |
+| 1 | `normalize_city` | Alias lookup was case-sensitive | ✅ `521a00b` |
+| 2 | `min_years` | Took the largest number of a range | ✅ `71ec29a` |
+| 3 | `dedupe` | Case-sensitive key, ignored city aliases and URL tracking params | ✅ `c82b3c4` |
 
 ### Rules we must not break
-- Do **not** edit `tests/test_feed.py`.
-- Keep the names and signatures (hidden tests call them): `load(path="data/jobs.json")`, `normalize_city(city)`, `min_years(experience)`, `is_fresher(job)`, `dedupe(jobs)`, `fresher_feed(jobs)`.
-- Track work must use exactly `search(jobs, city=None, role_contains=None, fresher_only=True)`, and the endpoint must be `GET /jobs?city=Pune&q=analyst`, returning JSON sorted **newest first**.
-- Keep existing behaviour that tests rely on: `"Fresher"`/`"Internship"` → 0, `"5+ years"` → 5, unparseable → `None`, fresher means `min_years <= 1`, `dedupe` keeps the **first** occurrence and preserves order.
-- `NOTES.md` max **10 lines**: what broke, what changed, what was thrown away.
-- Public GitHub repo; record the AI prompts used (the form asks for them).
+- ✅ `tests/test_feed.py` untouched (checked with `git diff` at every step).
+- ✅ Names and signatures kept: `load(path="data/jobs.json")`, `normalize_city`, `min_years`, `is_fresher`, `dedupe`, `fresher_feed`.
+- ⏳ Track work must use exactly `search(jobs, city=None, role_contains=None, fresher_only=True)` and `GET /jobs?city=Pune&q=analyst`, JSON sorted **newest first**.
+- ⏳ `NOTES.md`, max **10 lines**: what broke, what changed, what was thrown away.
+- ✅ Public GitHub repo, pushed after every step.
+- ⏳ Keep logging prompts in `PROMPTS.md` (ongoing; paste into the form at the end).
 
 ---
 
-## P1: Hidden issues and edge cases (found by inspecting code + data)
+## P1: Hidden issues and edge cases
 
 ### In `jobfeed/feed.py`
-1. **Dedupe runs before the fresher filter** in `fresher_feed`. A senior post can shadow a fresher post with the same company/title/city, so freshers still go missing after the 3 fixes. Filter first, then dedupe. With the case-insensitive company/title/city key this gives 176 freshers instead of 164.
-2. **What counts as a duplicate.** Only 231 unique company/title/city keys exist across 325 posts, and many same-key posts are different jobs (different id, date, experience). The *real* duplicates are **J301–J325**: copies of earlier posts with `?utm_source=feed` on the URL, and 12 of them also have an UPPERCASE title. Safest rule: a post is a duplicate if **either** its normalized `(company, title, city)` key **or** its URL (with the query string removed) was already seen. That matches the docstring and the test. Explain the choice in `NOTES.md`.
-3. **City normalization inside the dedupe key.** `"Gurgaon"` vs `"Gurugram"` and `"bangalore"` vs `"Bengaluru"` must collide, so use `normalize_city(city)` in the key, not just `.lower()`.
-4. **URL canonicalization.** Strip the query string and `#fragment`, and probably a trailing `/`. Don't handle only `utm_source`, because hidden tests may use `utm_medium`, `ref`, etc.
-5. **`load()` depends on the working directory.** The default `"data/jobs.json"` only works when run from the repo root (it breaks under a server or test runner started elsewhere). Also `open()` without `encoding="utf-8"` uses cp1252 on Windows. Keep the default argument, but resolve it relative to the package if the file isn't found.
-6. **`"intern" in e` substring check.** Any label containing "intern" (e.g. "International experience") would count as 0 years. No such label exists in the data today; a word-boundary regex would be safer. Low priority.
-7. **Decimal / odd experience.** `"1.5 years"` → regex finds `1, 5` → min 1 (accidentally fine); `"6 months"` → 6 years (wrong). Not in the data; mention it as a known limit rather than over-engineer.
-8. **Missing or `None` fields** (`city=None`, `experience=None`, missing key) crash with `AttributeError`/`KeyError`. The data has none, but hidden tests may pass a minimal dict. Defensive `(x or "")` costs one line.
-9. **`fresher_feed` doesn't sort.** `search` must sort by `posted_on` descending; dates are all ISO `YYYY-MM-DD`, so a string sort is correct. Add a tie-break (e.g. `id`) so output is deterministic.
-10. **Bare `pytest -q` fails** with `ImportError: jobfeed` (no `conftest.py`/config puts the repo root on `sys.path`). `python -m pytest` works. The README tells reviewers to run `pytest -q`.
+1. ✅ **Dedupe ran before the fresher filter**, so senior posts hid fresher ones. Fixed in `bf63176`: 164 → 176 posts.
+2. ✅ **What counts as a duplicate:** same normalized `(company, title, city)` **or** same URL minus query/fragment. Removes 94 of 325 posts (25 utm copies + 69 same-key posts that may be distinct jobs). ⏳ Explain this choice in `NOTES.md`.
+3. ✅ City aliases inside the dedupe key.
+4. ✅ URL canonicalization: drops `?query`, `#fragment`, trailing `/`, lowercases (any tracking param, not only `utm_source`).
+5. ✅ `load()` reads UTF-8 and works from any folder.
+6. ➖ `"intern" in e` substring check would also match e.g. "International". Not in the data; mention as a known limit.
+7. ➖ `"6 months"` is read as 6 years and `"1.5 years"` as 1. Not in the data; mention as a known limit.
+8. ✅ Missing `city`/`experience`/`company`/`title` no longer crash.
+9. ⏳ Newest-first sort with a deterministic tie-break (`id`): belongs in `search()`.
+10. ✅ Plain `pytest -q` works (`conftest.py`).
 
-### In `data/jobs.json`
-- 325 posts, all fields present, no empty values, no stray whitespace, unique ids, all dates ISO, Nov 1–30 2026.
-- **Cities (12 raw → 8 normalized):** `PUNE`/`Pune`, `bangalore`/`Bengaluru`, `Gurgaon`/`Gurugram`, `Delhi`/`New Delhi`, `Navi Mumbai` → `Mumbai` (alias table merges these; keep it, hidden tests likely expect it), `Hyderabad`, `Mumbai`, `Remote`.
-- **Experience labels (10):** `Fresher`, `Freshers welcome`, `Internship`, `0 to 1 year`, `0-1 years`, `0-2 yrs`, `1-3 years`, `2+ years`, `3-5 years`, `5+ years`.
-- **Title/experience mismatch:** e.g. J002/J003 "Senior Software Engineer" listed as "Fresher"/"Internship"; J008 "Software Engineer Intern" with "5+ years". Keep `is_fresher` based on `experience` only and mention the quirk in `NOTES.md`.
-- **Mixed-case titles:** 12 UPPERCASE titles (all in the J301+ copies). Title search must be case-insensitive.
+### Data facts (unchanged)
+- 325 posts, no missing fields, unique ids, ISO dates (Nov 2026). 12 raw cities → 7 after normalizing (`Navi Mumbai` merges into `Mumbai`).
+- Title/experience mismatches exist (e.g. J002 "Senior Software Engineer" + "Fresher"). `is_fresher` uses `experience` only. ⏳ Mention in `NOTES.md`.
 
-### For `search()` specifically
-- Normalize **both** sides of the city match: `city="bangalore"` and `city="BENGALURU"` must return Bengaluru posts.
-- `role_contains`: case-insensitive substring of `title`, whitespace-trimmed; treat `""`/whitespace as "no filter".
-- `fresher_only=True` should apply the same cleaning as `fresher_feed` (dedupe + normalized city in output). Decide whether `fresher_only=False` still dedupes (recommended: yes).
-- Don't mutate the input list or dicts (current code copies with `dict(j, ...)`; keep that).
+### For `search()` (⏳ all pending, part of the track)
+- Normalize both sides of the city match (`bangalore` finds Bengaluru posts).
+- `role_contains`: case-insensitive substring of `title`, trimmed; empty/whitespace = no filter.
+- `fresher_only=True` reuses the `fresher_feed` cleaning; decide whether `fresher_only=False` still dedupes (recommended: yes).
+- Don't mutate the input.
 
 ---
 
-## P2: Smart extras (small, high value)
+## P2: Smart extras
 
-1. **`tests/test_search.py`** (new file): city alias match, case-insensitive `q`, newest-first order, `fresher_only=False`, empty-result case, the J301 utm duplicate collapsing, and the dedupe-before-filter regression.
-2. **`conftest.py`** (empty) at the repo root, so the README's `pytest -q` works.
-3. **Thin HTTP layer** (Backend track): FastAPI `app.py` with `GET /jobs` delegating to `search()`; free `/docs`; load the data once at startup; endpoint test with `TestClient`.
-4. Optional endpoint extras: `limit` param and a `GET /cities` returning normalized city counts. Only if quick.
-5. **`requirements.txt`** + README "How to run" (tests, server, live URL).
-6. **GitHub Actions** workflow running `pytest` on push: ~10 lines and shows a green check on the repo.
-7. **`NOTES.md`**: 10 honest lines, including the dedupe rule chosen, the feed count before/after, and known limits (items 6–8 above).
-8. **`PROMPTS.md`**: keep the AI prompts as you go, ready to paste into the form.
+1. 🟡 **Tests:** `tests/test_extra.py` ✅ (10 tests for the feed fixes). ⏳ `tests/test_search.py` once `search()` exists.
+2. ✅ `conftest.py` so `pytest -q` works.
+3. ⏳ **HTTP layer (Backend):** FastAPI `app.py`, `GET /jobs` calling `search()`, data loaded once at startup, `TestClient` test. (Frontend track instead: single mobile-first page.)
+4. ⏳ Optional: `limit` param, `GET /cities` with counts.
+5. ⏳ `requirements.txt` + README (it still says "Three tests fail today"; update it, add run commands and the live URL).
+6. ⏳ GitHub Actions workflow running `pytest` on push.
+7. ⏳ `NOTES.md` (10 honest lines).
+8. 🟡 `PROMPTS.md` is kept up to date every step.
 
 **Out of scope (on purpose):** database, auth, Docker, React/SPA tooling, caching, rewriting the module structure.
+
+---
+
+## What's pending, in order
+
+1. **Step 8: choose the track** (blocked on you).
+2. Build it: `search()` → `tests/test_search.py` → HTTP endpoint (or the page) → deploy.
+3. `requirements.txt`, README update, optional CI workflow.
+4. `NOTES.md` (10 lines), final `PROMPTS.md`, check the repo is public and the live URL works.
+5. Submit the form before **Thu 10 Dec 2026, 11:59 pm IST** (joining date, commute, 12-month goal, expected CTC).
