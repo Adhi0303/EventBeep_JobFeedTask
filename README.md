@@ -3,6 +3,14 @@
 A small Python job feed. `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed,
 and `app.py` serves it over HTTP with city and title search. Task details: `ISSUE.md`. Fix notes: `NOTES.md`.
 
+## Live API
+
+https://eventbeep-jobfeedtask.onrender.com/
+
+- Example: https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst
+- Docs: https://eventbeep-jobfeedtask.onrender.com/docs
+- Hosted on Render's free tier: after about 15 minutes idle, the first request can take up to a minute to wake it.
+
 ## Setup
 
 ```
