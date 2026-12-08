@@ -16,3 +16,8 @@ General questions about setting up Claude Code itself are left out because they 
 
 4. **Step 1: baseline**
    > Start with Step 1. Install pytest if it's missing, run the baseline tests to confirm the 3 failures, and create PROMPTS.md with the prompts we've used so far.
+
+5. **Housekeeping + Step 2: fix normalize_city**
+   > Yes. Add PROJECT_GUIDE.md, __pycache__/, and .pytest_cache/ to .gitignore, revert the accidental blank line at line 1 of jobfeed/feed.py, and commit CLAUDE.md, MODULES.md, PROMPTS.md, and .gitignore.
+   >
+   > Then proceed directly to Step 2 (fix normalize_city, verify 1 test passes, and commit).   the git is already initialized to this folder
