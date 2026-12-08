@@ -3,8 +3,8 @@
 Priority order: P0 first, then P1, then P2 if time allows (budget is 60–90 min).
 Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a known limit)
 
-**Progress:** Steps 1–8 done, plus packaging. Backend track chosen. 31 tests pass (3 original + 10 extra + 18 search/API), also in a clean venv. Fresher feed = 176 posts. Latest code commit: `2d04f34`.
-**Next:** deploy on Render (user does it), then README live URL, `NOTES.md`, final check, submit.
+**Progress:** All build work is done. Backend track deployed at https://eventbeep-jobfeedtask.onrender.com/ and checked live. 31 tests pass (3 original + 10 extra + 18 search/API); GitHub Actions runs are green. Fresher feed = 176 posts. Latest code commit: `2d04f34`.
+**Next:** final check and submit the form.
 
 ---
 
@@ -22,7 +22,7 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 - ✅ Names and signatures kept: `load(path="data/jobs.json")`, `normalize_city`, `min_years`, `is_fresher`, `dedupe`, `fresher_feed`.
 - ✅ `search(jobs, city=None, role_contains=None, fresher_only=True)` added with the exact signature (`2d04f34`).
 - ✅ `GET /jobs?city=Pune&q=analyst` returns a JSON list, newest first.
-- ⏳ `NOTES.md`, max **10 lines**: what broke, what changed, what was thrown away.
+- ✅ `NOTES.md`, exactly 10 lines (`a8ff07e`).
 - ✅ Public GitHub repo, pushed after every step.
 - 🟡 `PROMPTS.md` is updated every iteration; paste it into the form at the end.
 - ✅ `CLAUDE.md` refreshed for the fixed codebase (`6ffdf50`).
@@ -33,7 +33,7 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 
 ### In `jobfeed/feed.py`
 1. ✅ **Dedupe ran before the fresher filter**, so senior posts hid fresher ones. Fixed in `bf63176`: 164 → 176 posts.
-2. ✅ **What counts as a duplicate:** same normalized `(company, title, city)` **or** same URL minus query/fragment. Removes 94 of 325 posts (25 utm copies + 69 same-key posts that may be distinct jobs). ⏳ Explain this choice in `NOTES.md`.
+2. ✅ **What counts as a duplicate:** same normalized `(company, title, city)` **or** same URL minus query/fragment. Removes 94 of 325 posts (25 utm copies + 69 same-key posts that may be distinct jobs). ✅ Explained in `NOTES.md`.
 3. ✅ City aliases inside the dedupe key.
 4. ✅ URL canonicalization: drops `?query`, `#fragment`, trailing `/`, lowercases.
 5. ✅ `load()` reads UTF-8 and works from any folder.
@@ -45,7 +45,7 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 
 ### Data facts
 - 325 posts, no missing fields, unique ids, ISO dates (Nov 2026). 12 raw cities → 7 after normalizing (`Navi Mumbai` merges into `Mumbai`).
-- Title/experience mismatches exist (e.g. J002 "Senior Software Engineer" + "Fresher"). `is_fresher` uses `experience` only. ⏳ Mention in `NOTES.md`.
+- Title/experience mismatches exist (e.g. J002 "Senior Software Engineer" + "Fresher"). `is_fresher` uses `experience` only. ✅ Mentioned in `NOTES.md`.
 
 ### `search()` spec (all ✅)
 - City matched after normalizing both sides (`bangalore` finds Bengaluru posts); blank city = no filter.
@@ -61,11 +61,11 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 2. ✅ `conftest.py` so `pytest -q` works.
 3. ✅ **HTTP layer:** `app.py` (FastAPI). `GET /` health check with links, `GET /jobs` with `city`, `q`, `fresher_only`, `limit` (1–500, else 422), `X-Total-Count` header, data loaded once, `/docs` for free.
 4. 🟡 `limit` ✅; ➖ `GET /cities` skipped (not required).
-5. 🟡 `requirements.txt` ✅ (`0317a65`, fastapi, uvicorn, httpx, pytest) and README ✅ (setup, tests, run, endpoints). ⏳ Add the live URL after deploy.
-6. ✅ GitHub Actions workflow `.github/workflows/test.yml` running `pytest` on push (`6ffdf50`). ⏳ Check the first run is green on GitHub.
-7. ⏳ `NOTES.md` (10 honest lines).
+5. ✅ `requirements.txt` (`0317a65`) and README (setup, tests, run, endpoints, live URL `dc7a78d`).
+6. ✅ GitHub Actions workflow `.github/workflows/test.yml` running `pytest` on push (`6ffdf50`). ✅ Both runs so far are green (`6ffdf50`, `482acea`).
+7. ✅ `NOTES.md` (10 lines).
 8. 🟡 `PROMPTS.md` kept up to date every iteration.
-9. ⏳ **Deploy** on Render free tier (build `pip install -r requirements.txt`, start `uvicorn app:app --host 0.0.0.0 --port $PORT`) and put the URL in the README.
+9. ✅ **Deployed** on Render free tier: https://eventbeep-jobfeedtask.onrender.com/. Checked live: `/` (325 posts), `/jobs` (176, newest first), `/jobs?city=Pune&q=analyst` (J156), `city=bangalore`, `limit=0` → 422, `/docs`.
 
 **Out of scope (on purpose):** database, auth, Docker, React/SPA tooling, caching, CORS, rewriting the module structure.
 
@@ -73,8 +73,6 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 
 ## What's pending, in order
 
-1. Deploy on Render (user); check `/` and `/jobs?city=Pune&q=analyst` on the live URL.
-2. Add the live URL to the README.
-3. `NOTES.md` (10 lines max).
-4. Confirm the GitHub Actions run is green.
-5. Final `PROMPTS.md` check, confirm the repo is public, submit the form before **Thu 10 Dec 2026, 11:59 pm IST** (joining date, commute, 12-month goal, expected CTC).
+1. Final check: repo is public, README and `NOTES.md` read well, live URL opens (wake the free instance shortly before submitting).
+2. Submit the form before **Thu 10 Dec 2026, 11:59 pm IST**: repo link as "link to your answer sheet", live URL under "Your answers", `NOTES.md` text, `PROMPTS.md` prompts, joining date, commute, 12-month goal, expected CTC.
+3. Be ready to change your own code live on a call (`feed.py` is about 90 lines).

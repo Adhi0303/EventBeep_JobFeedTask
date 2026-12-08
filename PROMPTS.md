@@ -47,3 +47,6 @@ Tool: Claude Code (Anthropic), run inside this repo. Prompts are condensed from 
     - Update `MODULES.md` and `PROMPTS.md`; commit; push to `main`.
     - Give exact step-by-step Render deploy instructions. After the live URL is sent back: add it to `README.md` and write `NOTES.md` (max 10 lines).
     *Outcome:* `0317a65` (requirements, README; verified in a clean venv: 31 passed), `6ffdf50` (CLAUDE.md, CI workflow). Render steps given; waiting for the live URL.
+
+11. **Live URL.** Deployed on Render: https://eventbeep-jobfeedtask.onrender.com/. Add it to `README.md` and write `NOTES.md` (max 10 lines). (Also asked whether a Vercel deploy suggestion email came from me: it was an automatic notice from Vercel's GitHub integration; nothing was deployed there.)
+    *Outcome:* live site checked (`/`, `/jobs`, `/jobs?city=Pune&q=analyst`, alias, `limit=0` → 422, `/docs`); CI green; README `dc7a78d`, `NOTES.md` `a8ff07e`.
