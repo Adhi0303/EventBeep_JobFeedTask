@@ -1,19 +1,22 @@
 """Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
-import json, re
+import json, os, re
 
 CITY_ALIASES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "delhi": "New Delhi", "navi mumbai": "Mumbai"}
 
 def load(path="data/jobs.json"):
-    with open(path) as f:
+    # A relative path is tried as given, then from the repo root, so this works from any folder.
+    if not os.path.isabs(path) and not os.path.exists(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path)
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 def normalize_city(city):
-    c = city.strip()
+    c = (city or "").strip()
     return CITY_ALIASES.get(c.lower(), c.title())
 
 def min_years(experience):
     """Smallest number of years a post accepts. 'Fresher'/'Internship' = 0."""
-    e = experience.lower()
+    e = (experience or "").lower()
     if "fresher" in e or "intern" in e:
         return 0
     nums = re.findall(r"\d+", e)
@@ -21,7 +24,7 @@ def min_years(experience):
 
 def is_fresher(job):
     """A post is for freshers if it accepts 0 or 1 years."""
-    y = min_years(job["experience"])
+    y = min_years(job.get("experience"))
     return y is not None and y <= 1
 
 def _canonical_url(url):
@@ -33,7 +36,7 @@ def dedupe(jobs):
     case and city aliases), or the same URL once tracking params are removed."""
     seen_keys, seen_urls, out = set(), set(), []
     for j in jobs:
-        key = (j["company"].strip().lower(), j["title"].strip().lower(), normalize_city(j["city"]))
+        key = ((j.get("company") or "").strip().lower(), (j.get("title") or "").strip().lower(), normalize_city(j.get("city")))
         url = _canonical_url(j.get("url"))
         if key in seen_keys or (url and url in seen_urls):
             continue
@@ -46,4 +49,4 @@ def dedupe(jobs):
 def fresher_feed(jobs):
     """Fresher posts only, deduped, with cities normalized. Filter first, then
     dedupe, so a senior post can't hide a fresher post with the same key."""
-    return [dict(j, city=normalize_city(j["city"])) for j in dedupe([j for j in jobs if is_fresher(j)])]
+    return [dict(j, city=normalize_city(j.get("city"))) for j in dedupe([j for j in jobs if is_fresher(j)])]
