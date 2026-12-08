@@ -21,3 +21,9 @@ General questions about setting up Claude Code itself are left out because they 
    > Yes. Add PROJECT_GUIDE.md, __pycache__/, and .pytest_cache/ to .gitignore, revert the accidental blank line at line 1 of jobfeed/feed.py, and commit CLAUDE.md, MODULES.md, PROMPTS.md, and .gitignore.
    >
    > Then proceed directly to Step 2 (fix normalize_city, verify 1 test passes, and commit).   the git is already initialized to this folder
+
+6. **Push to GitHub**
+   > https://github.com/Adhi0303/EventBeep_JobFeedTask.git  push the current codebase to the repo and after every main fixes in the code push to the repo
+
+7. **Steps 3-7**
+   > Go ahead and run Steps 3 through 7 one by one in order. Keep each step as its own commit and push to main, append this prompt to PROMPTS.md, never edit tests/test_feed.py, and stop right before Step 8 so I can choose between Backend and Frontend.
