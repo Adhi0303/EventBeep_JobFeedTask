@@ -4,41 +4,41 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A take-home hiring task (EventBeep, Engineering Backend/Frontend). A tiny Python job feed that cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed. The tasks are in `ISSUE.md`; `PROJECT_GUIDE.md` (untracked, personal notes) has the full brief, deadline and submission checklist. Expected effort is 60–90 minutes and the author must be able to modify the code live on a call, so keep changes small, plain and explainable: no databases, auth, Docker or heavy frameworks.
+A take-home hiring task (EventBeep, Engineering Backend/Frontend), Backend track chosen. A small Python job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed, and `app.py` serves it with FastAPI. The task is in `ISSUE.md`. `PROJECT_GUIDE.md` is gitignored personal notes (deadline, submission form); never commit it. The author must be able to change the code live on a call, so keep changes small and plain: no database, auth, Docker or frontend tooling.
 
 ## Commands
 
 ```
-python -m pip install pytest
-python -m pytest -q                                   # all tests
-python -m pytest -q tests/test_feed.py::test_dedupe_ignores_case_and_tracking_params   # one test
+python -m pip install -r requirements.txt
+python -m pytest -q                                   # all tests (plain `pytest -q` also works)
+python -m pytest -q tests/test_search.py::test_city_matches_aliases_and_case_on_both_sides   # one test
+python -m uvicorn app:app --reload                    # API on http://127.0.0.1:8000 (docs at /docs)
 ```
 
-Use `python -m pytest`, not bare `pytest`: there is no `conftest.py`/`pytest.ini`, so bare `pytest` fails with `ImportError` on `jobfeed` (repo root is not on `sys.path`). Run from the repo root, because `load()` defaults to the relative path `data/jobs.json`.
+Run from the repo root: `load()` defaults to `data/jobs.json` (it also falls back to the repo root, so other folders work). Render start command: `uvicorn app:app --host 0.0.0.0 --port $PORT`. CI (`.github/workflows/test.yml`) runs `python -m pytest -q` on push.
 
 ## Hard constraints
 
-- **Never edit `tests/test_feed.py`.** Fixes must make it pass as written. Put new tests in separate files (e.g. `tests/test_search.py`).
-- **Hidden tests run against this code**: keep the names and signatures of `load`, `normalize_city`, `min_years`, `is_fresher`, `dedupe`, `fresher_feed`, and the required `search(jobs, city=None, role_contains=None, fresher_only=True)`.
-- `NOTES.md` (to be written) is limited to 10 lines: what broke, what changed, what was thrown away.
+- **Never edit `tests/test_feed.py`** (the original tests). Add new tests in separate files.
+- **Hidden tests run against this code**: keep the names and signatures of `load`, `normalize_city`, `min_years`, `is_fresher`, `dedupe`, `fresher_feed` and `search(jobs, city=None, role_contains=None, fresher_only=True)`; keep `GET /jobs?city=&q=` returning a JSON list, newest first.
+- `NOTES.md` is limited to 10 lines (what broke, what changed, what was thrown away).
+- After every iteration: update `MODULES.md` (status) and `PROMPTS.md` (short, technical, outcome per prompt), commit each step separately and push to `origin/main`.
 
-## Architecture (`jobfeed/feed.py`)
+## Architecture
 
-A pipeline of pure functions over a list of job dicts (`id, title, company, city, experience, posted_on, url`):
+`jobfeed/feed.py` is a set of pure functions over a list of job dicts (`id, title, company, city, experience, posted_on, url`). Inputs are never mutated; results are copies with a normalized city.
 
-`load` → `dedupe` → `is_fresher` (via `min_years`) → `normalize_city` on output, composed in `fresher_feed`.
+- `normalize_city`: lowercase lookup in `CITY_ALIASES` (bangalore→Bengaluru, gurgaon→Gurugram, delhi→New Delhi, navi mumbai→Mumbai), else title-case.
+- `min_years` / `is_fresher`: smallest number in the experience label; "Fresher"/"Internship" = 0; no number = `None` (not fresher); fresher means `<= 1`.
+- `dedupe`: a post is a duplicate if its `(company, title, city)` key (lowercased, city normalized) **or** its URL without query/fragment was already seen; first occurrence wins, order kept.
+- `fresher_feed`: filters for freshers **first**, then dedupes (the other order let senior posts hide fresher ones), then normalizes cities.
+- `search`: same cleaning as `fresher_feed` (dedupes even with `fresher_only=False`), then filters by normalized city and case-insensitive trimmed title substring, sorted by `posted_on` descending with `id` ascending as tie-break.
 
-- `normalize_city`: maps aliases via `CITY_ALIASES` (lowercase keys: bangalore→Bengaluru, gurgaon→Gurugram, delhi→New Delhi, navi mumbai→Mumbai), else title-cases.
-- `min_years`: lowest year count a post accepts; "Fresher"/"Internship" → 0; unparseable → `None` (treated as not-fresher).
-- `is_fresher`: `min_years <= 1`.
-- `dedupe`: keeps the first of posts sharing a key.
-- `search` (backend track, to add): filter by normalized city and case-insensitive title substring, optionally fresher-only, sorted by `posted_on` (ISO dates, string sort works) newest first. The HTTP endpoint `GET /jobs?city=&q=` should be a thin wrapper around it.
+`app.py` is a thin wrapper: `get_jobs()` loads the data once (`lru_cache`), `GET /jobs` calls `search()` and applies `limit` after the sort (total in the `X-Total-Count` header; `limit` outside 1–500 gives 422), `GET /` is a health check with links.
 
-## Known bugs and data quirks (the actual task)
+## Data facts and known limits
 
-- `normalize_city` looks up the alias without lowercasing.
-- `min_years` takes the last number (`nums[-1]`), so `"0-2 yrs"` → 2; must take the smallest.
-- `dedupe` key is case-sensitive, ignores city aliases, and ignores URLs. 25 posts (J301+) are exact copies of earlier posts with `?utm_source=feed` appended to the URL.
-- Not covered by tests: `fresher_feed` dedupes **before** filtering, so a senior post can shadow a fresher post with the same company/title/city. Many same-key posts are distinct jobs (only 231 unique company/title/city keys across 325 posts), so the dedupe rule choice changes the feed size noticeably (roughly 164–206 freshers depending on rule and order). Document whichever rule is chosen in `NOTES.md`.
-- Titles and experience can disagree (e.g. J002 "Senior Software Engineer" + "Fresher"). Keep `is_fresher` driven only by `experience`.
-- Raw city values mix casing and aliases: `PUNE`/`Pune`, `bangalore`/`Bengaluru`, `Gurgaon`/`Gurugram`, `Delhi`/`New Delhi`, `Navi Mumbai`, `Remote`.
+- 325 posts; the feed is 176 posts (231 with `fresher_only=False`). 25 posts (J301+) are copies of earlier posts with `?utm_source=feed` on the URL, 12 of them with UPPERCASE titles.
+- The key rule also drops about 69 posts that share company/title/city with an earlier post but may be different jobs. This is a deliberate choice that follows the `dedupe` docstring; say so in `NOTES.md`.
+- Titles and experience can disagree (J002 "Senior Software Engineer" + "Fresher"); `is_fresher` uses `experience` only.
+- Not handled: a label containing "intern" as a substring (e.g. "International") counts as 0 years, and "6 months" is read as 6 years. Neither appears in the data.
