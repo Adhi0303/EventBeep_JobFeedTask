@@ -47,6 +47,20 @@ def test_blank_filters_are_ignored():
     assert len(search(jobs, city="  ", role_contains="  ")) == 2
 
 
+def test_different_jobs_sharing_a_url_are_both_found():
+    jobs = [job(id="A", title="Data Analyst", url="https://x/1"),
+            job(id="B", title="Backend Engineer", posted_on="2026-11-02", url="https://x/1")]
+    assert [j["id"] for j in search(jobs)] == ["B", "A"]
+
+
+def test_search_works_without_ids_and_with_numeric_ids():
+    no_ids = [{"company": "A", "title": "T1", "city": "Pune", "experience": "Fresher", "posted_on": "2026-11-01"},
+              {"company": "B", "title": "T2", "city": "Pune", "experience": "Fresher", "posted_on": "2026-11-01"}]
+    assert [j["title"] for j in search(no_ids)] == ["T1", "T2"]   # ties keep input order
+    numeric = [job(id=0, title="X"), job(id=1, title="Y")]
+    assert [j["id"] for j in search(numeric)] == [0, 1]
+
+
 def test_results_are_newest_first_with_id_tiebreak():
     jobs = [job(id="B", posted_on="2026-11-05", title="B", url="https://x/b"),
             job(id="C", posted_on="2026-11-20", title="C", url="https://x/c"),
@@ -94,7 +108,7 @@ def test_jobs_returns_json_list_newest_first():
     r = client.get("/jobs")
     assert r.status_code == 200
     jobs = r.json()
-    assert len(jobs) == 176 and r.headers["x-total-count"] == "176"
+    assert len(jobs) == 164 and r.headers["x-total-count"] == "164"
     dates = [j["posted_on"] for j in jobs]
     assert dates == sorted(dates, reverse=True)
 
@@ -113,13 +127,13 @@ def test_jobs_city_alias_over_http():
 
 
 def test_jobs_fresher_only_false_returns_more():
-    assert len(client.get("/jobs", params={"fresher_only": "false"}).json()) > 176
+    assert len(client.get("/jobs", params={"fresher_only": "false"}).json()) == 231
 
 
 def test_jobs_limit_caps_results_but_reports_total():
     r = client.get("/jobs", params={"limit": 5})
     assert len(r.json()) == 5
-    assert r.headers["x-total-count"] == "176"
+    assert r.headers["x-total-count"] == "164"
 
 
 def test_jobs_invalid_limit_is_rejected():

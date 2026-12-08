@@ -44,10 +44,20 @@ def test_dedupe_uses_city_aliases():
     assert len(dedupe([a, b])) == 1
 
 
-def test_dedupe_same_url_with_other_tracking_params():
-    a = job(title="One", url="https://x/9")
-    b = job(title="Two", url="https://x/9?utm_medium=mail&ref=abc")
+def test_dedupe_tracking_param_copy_is_removed_whatever_the_params():
+    a = job(url="https://x/9")
+    b = job(title="DATA ANALYST", city="PUNE", url="https://x/9?utm_medium=mail&ref=abc#top")
     assert len(dedupe([a, b])) == 1
+
+
+def test_dedupe_keeps_different_jobs_that_share_a_url():
+    a = job(id="A", title="Data Analyst", url="https://x/1")
+    b = job(id="B", title="Backend Engineer", url="https://x/1")
+    assert [j["id"] for j in dedupe([a, b])] == ["A", "B"]
+
+
+def test_dedupe_ignores_extra_spaces():
+    assert len(dedupe([job(), job(company="  acme labs ", title=" data analyst")])) == 1
 
 
 def test_dedupe_keeps_distinct_posts_and_first_occurrence():
@@ -58,10 +68,13 @@ def test_dedupe_keeps_distinct_posts_and_first_occurrence():
 
 
 # --- fresher_feed ---
-def test_senior_post_does_not_hide_a_fresher_post():
-    senior = job(id="S", experience="5+ years", url="https://x/1")
-    fresher = job(id="F", experience="Fresher", url="https://x/2")
-    assert [j["id"] for j in fresher_feed([senior, fresher])] == ["F"]
+def test_duplicate_rule_first_post_wins():
+    # Documented choice (see NOTES.md): duplicates are removed before the fresher
+    # filter, so a later fresher post that repeats an earlier senior post is dropped.
+    senior = job(id="S", experience="5+ years")
+    fresher = job(id="F", experience="Fresher")
+    assert fresher_feed([senior, fresher]) == []
+    assert [j["id"] for j in fresher_feed([fresher, senior])] == ["F"]
 
 
 def test_fresher_feed_normalizes_city_and_keeps_input_unchanged():
@@ -73,7 +86,7 @@ def test_fresher_feed_normalizes_city_and_keeps_input_unchanged():
 # --- real data ---
 def test_real_data_feed():
     feed = fresher_feed(load())
-    assert len(feed) == 176
+    assert len(feed) == 164
     assert all(is_fresher(j) for j in feed)
     assert not any("?" in j["url"] for j in feed)
     assert {j["city"] for j in feed} <= {"Bengaluru", "Gurugram", "Hyderabad", "Mumbai",

@@ -27,49 +27,43 @@ def is_fresher(job):
     y = min_years(job.get("experience"))
     return y is not None and y <= 1
 
-def _canonical_url(url):
-    """URL without query string, fragment or trailing slash (drops ?utm_source=... etc.)."""
-    return re.split(r"[?#]", url or "", maxsplit=1)[0].rstrip("/").lower()
-
 def dedupe(jobs):
-    """Remove the same post listed twice: same company + title + city (ignoring
-    case and city aliases), or the same URL once tracking params are removed."""
-    seen_keys, seen_urls, out = set(), set(), []
+    """Remove the same post listed twice: same company + title + city, ignoring
+    case, extra spaces and city aliases. The first one is kept, order is preserved."""
+    seen, out = set(), []
     for j in jobs:
-        key = ((j.get("company") or "").strip().lower(), (j.get("title") or "").strip().lower(), normalize_city(j.get("city")))
-        url = _canonical_url(j.get("url"))
-        if key in seen_keys or (url and url in seen_urls):
-            continue
-        seen_keys.add(key)
-        if url:
-            seen_urls.add(url)
-        out.append(j)
+        key = ((j.get("company") or "").strip().lower(), (j.get("title") or "").strip().lower(),
+               normalize_city(j.get("city")))
+        if key not in seen:
+            seen.add(key)
+            out.append(j)
     return out
 
 def fresher_feed(jobs):
-    """Fresher posts only, deduped, with cities normalized. Filter first, then
-    dedupe, so a senior post can't hide a fresher post with the same key."""
-    return [dict(j, city=normalize_city(j.get("city"))) for j in dedupe([j for j in jobs if is_fresher(j)])]
+    """Fresher posts only, with cities normalized. Duplicates are removed first
+    (see dedupe), so a post that repeats an earlier company/title/city is dropped."""
+    return [dict(j, city=normalize_city(j.get("city"))) for j in dedupe(jobs) if is_fresher(j)]
 
 def search(jobs, city=None, role_contains=None, fresher_only=True):
     """Cleaned, filtered jobs, newest first (ties broken by id). Input is not mutated.
 
-    - fresher_only=True keeps fresher posts only; either way posts are deduped
-      and each result's city is normalized.
+    - Posts are deduped first (as in fresher_feed), then fresher_only=True keeps
+      fresher posts only; each result's city is normalized.
     - city matches after normalizing both sides ("bangalore" finds Bengaluru posts).
     - role_contains is a case-insensitive substring of the title; blank = no filter.
     """
-    pool = [j for j in jobs if is_fresher(j)] if fresher_only else list(jobs)
     want_city = normalize_city(city) if city and city.strip() else None
     q = (role_contains or "").strip().lower()
     out = []
-    for j in dedupe(pool):
+    for j in dedupe(jobs):
+        if fresher_only and not is_fresher(j):
+            continue
         c = normalize_city(j.get("city"))
         if want_city and c != want_city:
             continue
         if q and q not in (j.get("title") or "").lower():
             continue
         out.append(dict(j, city=c))
-    out.sort(key=lambda j: j.get("id") or "")                        # tie-break: id ascending
+    out.sort(key=lambda j: str(j.get("id", "")))                        # tie-break: id ascending
     out.sort(key=lambda j: j.get("posted_on") or "", reverse=True)   # newest first (stable)
     return out
