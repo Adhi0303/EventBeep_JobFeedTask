@@ -24,14 +24,23 @@ def is_fresher(job):
     y = min_years(job["experience"])
     return y is not None and y <= 1
 
+def _canonical_url(url):
+    """URL without query string, fragment or trailing slash (drops ?utm_source=... etc.)."""
+    return re.split(r"[?#]", url or "", maxsplit=1)[0].rstrip("/").lower()
+
 def dedupe(jobs):
-    """Remove the same post listed twice (same company + title + city)."""
-    seen, out = set(), []
+    """Remove the same post listed twice: same company + title + city (ignoring
+    case and city aliases), or the same URL once tracking params are removed."""
+    seen_keys, seen_urls, out = set(), set(), []
     for j in jobs:
-        k = (j["company"], j["title"], j["city"])
-        if k not in seen:
-            seen.add(k)
-            out.append(j)
+        key = (j["company"].strip().lower(), j["title"].strip().lower(), normalize_city(j["city"]))
+        url = _canonical_url(j.get("url"))
+        if key in seen_keys or (url and url in seen_urls):
+            continue
+        seen_keys.add(key)
+        if url:
+            seen_urls.add(url)
+        out.append(j)
     return out
 
 def fresher_feed(jobs):
