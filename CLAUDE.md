@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A take-home hiring task (EventBeep, Engineering Backend/Frontend), Backend track chosen. A small Python job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed, and `app.py` serves it with FastAPI. The task is in `ISSUE.md`. `PROJECT_GUIDE.md` is gitignored personal notes (deadline, submission form); never commit it. The author must be able to change the code live on a call, so keep changes small and plain: no database, auth, Docker or frontend tooling.
+A take-home hiring task (EventBeep, Engineering Backend/Frontend), Backend track chosen. A small Python job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed, and `app.py` serves it with FastAPI, plus an optional mobile-first page at `/ui`. The task is in `ISSUE.md`. `PROJECT_GUIDE.md` is gitignored personal notes (deadline, submission form); never commit it. The author must be able to change the code live on a call, so keep changes small and plain: no database, auth, Docker or frontend tooling.
 
 ## Commands
 
@@ -34,7 +34,7 @@ Run from the repo root: `load()` defaults to `data/jobs.json` (it also falls bac
 - `fresher_feed`: filters for freshers **first**, then dedupes (the other order let senior posts hide fresher ones), then normalizes cities.
 - `search`: same cleaning as `fresher_feed` (dedupes even with `fresher_only=False`), then filters by normalized city and case-insensitive trimmed title substring, sorted by `posted_on` descending with `id` ascending as tie-break.
 
-`app.py` is a thin wrapper: `get_jobs()` loads the data once (`lru_cache`), `GET /jobs` calls `search()` and applies `limit` after the sort (total in the `X-Total-Count` header; `limit` outside 1–500 gives 422), `GET /` is a health check with links.
+`app.py` is a thin wrapper: `get_jobs()` loads the data once (`lru_cache`), `GET /jobs` calls `search()` and applies `limit` after the sort (total in the `X-Total-Count` header; `limit` outside 1–500 gives 422), `GET /` is a health check with links. `GET /ui` serves `static/index.html`: one plain HTML/CSS/JS file with no build step that fetches `/jobs` (city, q, fresher_only) and renders cards, a loading state, and an empty state with Reset.
 
 ## Data facts and known limits
 

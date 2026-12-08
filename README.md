@@ -2,7 +2,7 @@
 
 Fresher job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed, and `app.py` serves it as a JSON API with city and title search.
 
-**Live:** https://eventbeep-jobfeedtask.onrender.com/ · [example](https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst) · [docs](https://eventbeep-jobfeedtask.onrender.com/docs)
+**Live:** https://eventbeep-jobfeedtask.onrender.com/ · [web page](https://eventbeep-jobfeedtask.onrender.com/ui) · [example](https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst) · [docs](https://eventbeep-jobfeedtask.onrender.com/docs)
 (Render free tier: the first request after about 15 idle minutes can take up to a minute.)
 
 ## What was asked and what was done
@@ -13,7 +13,7 @@ Fresher job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts
 | Backend: `search(jobs, city=None, role_contains=None, fresher_only=True)` | Done in `jobfeed/feed.py`. |
 | Backend: `GET /jobs?city=Pune&q=analyst`, JSON, newest first | Done in `app.py`, deployed on Render. |
 | `NOTES.md`, max 10 lines | Done. |
-| Frontend track | Not done on purpose: the task says pick one track. |
+| Frontend track | Optional extra, not the main track: a small page at `/ui` on top of the API. |
 
 ## What was fixed
 
@@ -25,8 +25,9 @@ Fresher job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts
 ## Extras
 
 - `search()` matches cities by alias (`bangalore` finds Bengaluru), ignores case in titles, sorts newest first with an `id` tie-break, never mutates its input, and dedupes even with `fresher_only=False`.
+- Web page at `/ui` (`static/index.html`, plain HTML/CSS/JS, no build step): city filter, title search, freshers-only toggle, result count, loading state, job cards with an Apply link, empty state with Reset. Checked at a 360px viewport.
 - API: `limit` parameter (1–500, else 422), `fresher_only`, total count in the `X-Total-Count` header, a health check at `/` and interactive docs at `/docs`.
-- 28 extra tests (31 total) in `tests/test_extra.py` and `tests/test_search.py`; 8 of the 10 in `test_extra.py` fail on the original code.
+- 30 extra tests (33 total) in `tests/test_extra.py` and `tests/test_search.py`; 8 of the 10 in `test_extra.py` fail on the original code.
 - `load()` works from any folder and reads UTF-8; missing fields don't crash; `conftest.py` makes plain `pytest -q` work.
 - GitHub Actions runs the tests on every push.
 
