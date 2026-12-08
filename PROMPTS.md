@@ -50,3 +50,6 @@ Tool: Claude Code (Anthropic), run inside this repo. Prompts are condensed from 
 
 11. **Live URL.** Deployed on Render: https://eventbeep-jobfeedtask.onrender.com/. Add it to `README.md` and write `NOTES.md` (max 10 lines). (Also asked whether a Vercel deploy suggestion email came from me: it was an automatic notice from Vercel's GitHub integration; nothing was deployed there.)
     *Outcome:* live site checked (`/`, `/jobs`, `/jobs?city=Pune&q=analyst`, alias, `limit=0` → 422, `/docs`); CI green; README `dc7a78d`, `NOTES.md` `a8ff07e`.
+
+12. **Audit, README, UI question.** Check everything in the task is done and list the extras. Rewrite `README.md` short and quick to read, covering all work. Answer yes or no on adding a simple front-end UI instead of raw JSON.
+    *Outcome:* `376430b`. Audit: all required items done; Frontend track skipped on purpose. UI answer: no (task says one track; `/docs` already gives a clickable page).

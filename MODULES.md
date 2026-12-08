@@ -4,6 +4,7 @@ Priority order: P0 first, then P1, then P2 if time allows (budget is 60–90 min
 Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a known limit)
 
 **Progress:** All build work is done. Backend track deployed at https://eventbeep-jobfeedtask.onrender.com/ and checked live. 31 tests pass (3 original + 10 extra + 18 search/API); GitHub Actions runs are green. Fresher feed = 176 posts. Latest code commit: `2d04f34`.
+**Audit vs `ISSUE.md`:** items 1, 2 and 4 done; item 3 (Frontend) skipped on purpose (one track only); no UI added (the `/docs` page already gives a clickable interface).
 **Next:** final check and submit the form.
 
 ---
@@ -61,7 +62,7 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 2. ✅ `conftest.py` so `pytest -q` works.
 3. ✅ **HTTP layer:** `app.py` (FastAPI). `GET /` health check with links, `GET /jobs` with `city`, `q`, `fresher_only`, `limit` (1–500, else 422), `X-Total-Count` header, data loaded once, `/docs` for free.
 4. 🟡 `limit` ✅; ➖ `GET /cities` skipped (not required).
-5. ✅ `requirements.txt` (`0317a65`) and README (setup, tests, run, endpoints, live URL `dc7a78d`).
+5. ✅ `requirements.txt` (`0317a65`) and README, rewritten as a short summary of asked / fixed / extras / run (`376430b`).
 6. ✅ GitHub Actions workflow `.github/workflows/test.yml` running `pytest` on push (`6ffdf50`). ✅ Both runs so far are green (`6ffdf50`, `482acea`).
 7. ✅ `NOTES.md` (10 lines).
 8. 🟡 `PROMPTS.md` kept up to date every iteration.
