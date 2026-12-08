@@ -60,3 +60,9 @@ Tool: Claude Code (Anthropic), run inside this repo. Prompts are condensed from 
     - Serve it at `GET /ui` in `app.py`, add `/ui` to the links in `GET /`, add a test in `tests/test_search.py` that `GET /ui` returns 200 HTML.
     - Update `README.md`, `NOTES.md` (max 10 lines; drop "frontend page" from "Threw away"), `MODULES.md`, `PROMPTS.md`. Run `python -m pytest -q`, check `tests/test_feed.py` is untouched, commit, push.
     *Outcome:* `7247435` (page, route, 2 tests; 33 pass; 122-line page checked in headless Chrome at 360px) and `3d9c87e` (docs). This reverses the earlier "no UI" answer in prompt 12 at the user's request.
+
+14. **Final audit.** Make sure everything works as the task says: all test cases, hidden conditions, found and fixed issues, no missed edge cases; make sure everything is done properly before submitting.
+    - Probed `dedupe`, `fresher_feed`, `search` and the API with hidden-test-style inputs (all 10 real experience labels, all 12 raw cities, alias and whitespace forms, 11 valid and 5 invalid API calls, constant-URL helper data, missing and numeric ids).
+    - Found two problems in my own earlier choices: the URL rule in `dedupe` added nothing on real data and merged different jobs sharing a URL; and filter-before-dedupe redefined "duplicate" (42 of 126 sample queries change; the docstring and original order define dedupe first).
+    - Fixed both, made the `search` sort key safe for numeric or missing ids, updated tests, README, NOTES.md (10 lines), CLAUDE.md, MODULES.md, PROMPTS.md.
+    *Outcome:* `081f4b9` (code and tests: 37 pass, `tests/test_feed.py` untouched). Feed is 164 posts; `fresher_only=False` gives 231.
