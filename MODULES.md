@@ -3,9 +3,9 @@
 Priority order: P0 first, then P1, then P2 if time allows (budget is 60–90 min).
 Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a known limit)
 
-**Progress:** All build work is done. Backend track deployed at https://eventbeep-jobfeedtask.onrender.com/ and checked live. 31 tests pass (3 original + 10 extra + 18 search/API); GitHub Actions runs are green. Fresher feed = 176 posts. Latest code commit: `2d04f34`.
-**Audit vs `ISSUE.md`:** items 1, 2 and 4 done; item 3 (Frontend) skipped on purpose (one track only); no UI added (the `/docs` page already gives a clickable interface).
-**Next:** final check and submit the form.
+**Progress:** All build work is done. Backend track deployed at https://eventbeep-jobfeedtask.onrender.com/ and checked live, plus an optional mobile-first page at `/ui` (`7247435`). 33 tests pass (3 original + 10 extra + 20 search/API/UI); GitHub Actions runs were green before the UI commit. Fresher feed = 176 posts. Latest code commit: `7247435`.
+**Audit vs `ISSUE.md`:** items 1, 2 and 4 done; item 3 (Frontend track) was not the chosen track, but a small `/ui` page was added later at the user's request as an extra.
+**Next:** confirm `/ui` is live on Render, final check, submit the form.
 
 ---
 
@@ -58,7 +58,7 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 
 ## P2: Smart extras
 
-1. ✅ **Tests:** `tests/test_extra.py` (10) and `tests/test_search.py` (18, incl. API via `TestClient`).
+1. ✅ **Tests:** `tests/test_extra.py` (10) and `tests/test_search.py` (20, incl. API and `/ui` via `TestClient`).
 2. ✅ `conftest.py` so `pytest -q` works.
 3. ✅ **HTTP layer:** `app.py` (FastAPI). `GET /` health check with links, `GET /jobs` with `city`, `q`, `fresher_only`, `limit` (1–500, else 422), `X-Total-Count` header, data loaded once, `/docs` for free.
 4. 🟡 `limit` ✅; ➖ `GET /cities` skipped (not required).
@@ -68,12 +68,15 @@ Status key: ✅ done · ⏳ pending · ➖ skipped on purpose (documented as a k
 8. 🟡 `PROMPTS.md` kept up to date every iteration.
 9. ✅ **Deployed** on Render free tier: https://eventbeep-jobfeedtask.onrender.com/. Checked live: `/` (325 posts), `/jobs` (176, newest first), `/jobs?city=Pune&q=analyst` (J156), `city=bangalore`, `limit=0` → 422, `/docs`.
 
-**Out of scope (on purpose):** database, auth, Docker, React/SPA tooling, caching, CORS, rewriting the module structure.
+10. ✅ **Web page at `/ui`** (`7247435`): `static/index.html`, 122 lines of plain HTML/CSS/JS, no build step. City select (built from the data), title search (300 ms debounce), freshers-only toggle, result count, loading state that mentions the Render wake-up after 3 s, job cards with Apply link, error state with retry, empty state with Reset. Verified in headless Chrome at a 360px viewport (no horizontal scroll; filter, empty, Reset, all-levels 231, slow message). `GET /` only gained a `web_page` link.
+
+**Out of scope (on purpose):** database, auth, Docker, React/SPA tooling or build steps, caching, CORS, rewriting the module structure.
 
 ---
 
 ## What's pending, in order
 
-1. Final check: repo is public, README and `NOTES.md` read well, live URL opens (wake the free instance shortly before submitting).
-2. Submit the form before **Thu 10 Dec 2026, 11:59 pm IST**: repo link as "link to your answer sheet", live URL under "Your answers", `NOTES.md` text, `PROMPTS.md` prompts, joining date, commute, 12-month goal, expected CTC.
-3. Be ready to change your own code live on a call (`feed.py` is about 90 lines).
+1. Confirm `/ui` works on the live Render URL (Render redeploys from `main`).
+2. Final check: repo is public, README and `NOTES.md` read well, live URL opens (wake the free instance shortly before submitting).
+3. Submit the form before **Thu 10 Dec 2026, 11:59 pm IST**: repo link as "link to your answer sheet", live URL under "Your answers", `NOTES.md` text, `PROMPTS.md` prompts, joining date, commute, 12-month goal, expected CTC.
+4. Be ready to change your own code live on a call (`feed.py` is about 90 lines).

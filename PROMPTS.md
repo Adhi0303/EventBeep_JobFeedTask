@@ -53,3 +53,10 @@ Tool: Claude Code (Anthropic), run inside this repo. Prompts are condensed from 
 
 12. **Audit, README, UI question.** Check everything in the task is done and list the extras. Rewrite `README.md` short and quick to read, covering all work. Answer yes or no on adding a simple front-end UI instead of raw JSON.
     *Outcome:* `376430b`. Audit: all required items done; Frontend track skipped on purpose. UI answer: no (task says one track; `/docs` already gives a clickable page).
+
+13. **Add a front end.** Add a minimal, clean, mobile-first page served from the FastAPI app at `GET /ui`; do not change `GET /`.
+    - One plain HTML/CSS/vanilla JS file `static/index.html` (about 120–160 lines, no build tools, works from 360px).
+    - Fetch `/jobs` with `city`, `q` and an optional `fresher_only` toggle; show result count, a loading state (mention the Render wake-up if slow), job cards (title, company, city, experience, posted_on, Apply link) and an empty state with Reset.
+    - Serve it at `GET /ui` in `app.py`, add `/ui` to the links in `GET /`, add a test in `tests/test_search.py` that `GET /ui` returns 200 HTML.
+    - Update `README.md`, `NOTES.md` (max 10 lines; drop "frontend page" from "Threw away"), `MODULES.md`, `PROMPTS.md`. Run `python -m pytest -q`, check `tests/test_feed.py` is untouched, commit, push.
+    *Outcome:* `7247435` (page, route, 2 tests; 33 pass; 122-line page checked in headless Chrome at 360px) and `3d9c87e` (docs). This reverses the earlier "no UI" answer in prompt 12 at the user's request.
