@@ -1,29 +1,42 @@
 # AI prompts used
 
-Tool: Claude Code (Anthropic), in this repo. Prompts are listed in order, as typed (spelling unchanged).
-General questions about setting up Claude Code itself are left out because they aren't about this task.
+Tool: Claude Code (Anthropic), run inside this repo. Prompts are condensed from the original wording: filler removed, every technical requirement kept. Each one ends with its outcome. Questions about setting up Claude Code itself are left out because they aren't about this task.
 
-1. **Understand the repo**
-   > ok understand clearly about whole project repo job feed starter and this is about and what we have to do it in here. the things they asekd to do the given task and the add ons that we can build it in like how we can enhance it
+## Standing instructions
+- Never edit `tests/test_feed.py`; keep function names and signatures (hidden tests).
+- Commit each step separately and push to `origin/main` (https://github.com/Adhi0303/EventBeep_JobFeedTask.git).
+- After every iteration, update `MODULES.md` (status) and `PROMPTS.md` (this file).
+- Keep this file short and technical: no buzzwords, keep every technical requirement.
 
-2. **Project instructions file**
-   > /init (Claude Code's built-in command: analyze the codebase and create CLAUDE.md)
+## Prompts
 
-3. **Problem analysis, no code changes**
-   > Read PROJECT_GUIDE.md, ISSUE.md, jobfeed/feed.py, tests/test_feed.py, and inspect data/jobs.json.
-   > Do NOT edit any code yet, and do NOT pick or build the Backend or Frontend track yet.Fill in MODULES.md with 3 priority-ordered sections:
-   > 1. Known Problems & Constraints (P0): Every bug and rule from ISSUE.md and tests/test_feed.py, plus constraints we must preserve for hidden tests.2. Hidden Issues & Edge Cases (P1): Analyze jobfeed/feed.py and data/jobs.json like an engineer to uncover any hidden bugs, data quirks, or edge cases not mentioned in ISSUE.md that hidden tests or reviewers might check.3. Smart Extras (P2): Small, high-value additions that make this internship task stand out without over-engineering.Keep MODULES.md clear and concise. After creating it, stop and give me a simple step-by-step workflow to fix them one by one.
+1. **Understand the repo.** Read the whole repo. Explain what the project is, what the task requires, and which add-ons could enhance it.
+   *Outcome:* confirmed 3 failing tests; found a 4th bug (dedupe ran before the fresher filter) and the `?utm_source` duplicate posts.
 
-4. **Step 1: baseline**
-   > Start with Step 1. Install pytest if it's missing, run the baseline tests to confirm the 3 failures, and create PROMPTS.md with the prompts we've used so far.
+2. **`/init`.** Analyze the codebase and create `CLAUDE.md` (commands, architecture).
+   *Outcome:* `CLAUDE.md`; noted that plain `pytest` needs `python -m pytest` until `conftest.py` exists.
 
-5. **Housekeeping + Step 2: fix normalize_city**
-   > Yes. Add PROJECT_GUIDE.md, __pycache__/, and .pytest_cache/ to .gitignore, revert the accidental blank line at line 1 of jobfeed/feed.py, and commit CLAUDE.md, MODULES.md, PROMPTS.md, and .gitignore.
-   >
-   > Then proceed directly to Step 2 (fix normalize_city, verify 1 test passes, and commit).   the git is already initialized to this folder
+3. **Analysis only, no code changes.** Read `PROJECT_GUIDE.md`, `ISSUE.md`, `jobfeed/feed.py`, `tests/test_feed.py`; inspect `data/jobs.json`. Do not edit code or pick a track. Write `MODULES.md` with three priority sections: **P0** known problems and constraints (every bug and rule from `ISSUE.md` and the tests, plus constraints to keep for hidden tests); **P1** hidden issues and edge cases in `feed.py` and `jobs.json` that `ISSUE.md` doesn't mention; **P2** small, high-value extras without over-engineering. Keep it concise. Then stop and give a step-by-step workflow to fix them one by one.
+   *Outcome:* `MODULES.md` and a 9-step workflow.
 
-6. **Push to GitHub**
-   > https://github.com/Adhi0303/EventBeep_JobFeedTask.git  push the current codebase to the repo and after every main fixes in the code push to the repo
+4. **Step 1, baseline.** Install pytest if missing, run the tests to confirm the 3 failures, and create `PROMPTS.md`.
+   *Outcome:* 3 failed, as expected.
 
-7. **Steps 3-7**
-   > Go ahead and run Steps 3 through 7 one by one in order. Keep each step as its own commit and push to main, append this prompt to PROMPTS.md, never edit tests/test_feed.py, and stop right before Step 8 so I can choose between Backend and Frontend.
+5. **Housekeeping + Step 2.** Add `PROJECT_GUIDE.md`, `__pycache__/`, `.pytest_cache/` to `.gitignore`; revert the accidental blank line at line 1 of `jobfeed/feed.py`; commit `CLAUDE.md`, `MODULES.md`, `PROMPTS.md`, `.gitignore`. Then fix `normalize_city`, verify 1 test passes, commit.
+   *Outcome:* `45463e6`, `521a00b`.
+
+6. **Push.** Push the codebase to the GitHub repo above, and push again after every main fix.
+   *Outcome:* remote `origin` pushed; standing push rule set.
+
+7. **Steps 3–7.** Run in order, each as its own commit pushed to `main`; append the prompt to `PROMPTS.md`; never edit `tests/test_feed.py`; stop before Step 8 so the track can be chosen.
+   *Outcome:* `min_years` (`71ec29a`), `dedupe` (`c82b3c4`), filter-before-dedupe, feed 164 → 176 (`bf63176`), hardening and `conftest.py` (`2f39771`), `tests/test_extra.py` (`4a797da`).
+
+8. **Status.** Update `MODULES.md`; list what is pending and the next task.
+   *Outcome:* `fc0570a`; next task was choosing the track.
+
+9. **Step 8, Backend track.**
+   - `search(jobs, city=None, role_contains=None, fresher_only=True)` in `jobfeed/feed.py`, following the P1 specs: normalize both sides of the city match; case-insensitive, trimmed `role_contains`; sort by `posted_on` newest first with an `id` tie-break; do not mutate input; dedupe even when `fresher_only=False`.
+   - `app.py` (FastAPI): `GET /jobs` with `city`, `q`, `fresher_only`, optional `limit`; and `GET /` as a health check with links that reads cleanly in a browser.
+   - `tests/test_search.py` covering `search()` and FastAPI `TestClient` cases; run `python -m pytest -q`; update `PROMPTS.md`; commit and push.
+   - After every iteration, update `MODULES.md` and `PROMPTS.md`.
+   *Outcome:* `2d04f34`. 31 tests pass; live server checked (`/`, `/jobs?city=Pune&q=analyst`, `/docs`, `limit=0` → 422).
