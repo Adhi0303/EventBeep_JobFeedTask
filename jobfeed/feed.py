@@ -50,3 +50,26 @@ def fresher_feed(jobs):
     """Fresher posts only, deduped, with cities normalized. Filter first, then
     dedupe, so a senior post can't hide a fresher post with the same key."""
     return [dict(j, city=normalize_city(j.get("city"))) for j in dedupe([j for j in jobs if is_fresher(j)])]
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """Cleaned, filtered jobs, newest first (ties broken by id). Input is not mutated.
+
+    - fresher_only=True keeps fresher posts only; either way posts are deduped
+      and each result's city is normalized.
+    - city matches after normalizing both sides ("bangalore" finds Bengaluru posts).
+    - role_contains is a case-insensitive substring of the title; blank = no filter.
+    """
+    pool = [j for j in jobs if is_fresher(j)] if fresher_only else list(jobs)
+    want_city = normalize_city(city) if city and city.strip() else None
+    q = (role_contains or "").strip().lower()
+    out = []
+    for j in dedupe(pool):
+        c = normalize_city(j.get("city"))
+        if want_city and c != want_city:
+            continue
+        if q and q not in (j.get("title") or "").lower():
+            continue
+        out.append(dict(j, city=c))
+    out.sort(key=lambda j: j.get("id") or "")                        # tie-break: id ascending
+    out.sort(key=lambda j: j.get("posted_on") or "", reverse=True)   # newest first (stable)
+    return out
