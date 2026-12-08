@@ -1,61 +1,48 @@
 # job-feed-starter
 
-A small Python job feed. `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed,
-and `app.py` serves it over HTTP with city and title search. Task details: `ISSUE.md`. Fix notes: `NOTES.md`.
+Fresher job feed: `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed, and `app.py` serves it as a JSON API with city and title search.
 
-## Live API
+**Live:** https://eventbeep-jobfeedtask.onrender.com/ · [example](https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst) · [docs](https://eventbeep-jobfeedtask.onrender.com/docs)
+(Render free tier: the first request after about 15 idle minutes can take up to a minute.)
 
-https://eventbeep-jobfeedtask.onrender.com/
+## What was asked and what was done
 
-- Example: https://eventbeep-jobfeedtask.onrender.com/jobs?city=Pune&q=analyst
-- Docs: https://eventbeep-jobfeedtask.onrender.com/docs
-- Hosted on Render's free tier: after about 15 minutes idle, the first request can take up to a minute to wake it.
+| Asked (`ISSUE.md`) | Status |
+|---|---|
+| Make the 3 failing tests pass without editing them | Done. `tests/test_feed.py` is untouched. |
+| Backend: `search(jobs, city=None, role_contains=None, fresher_only=True)` | Done in `jobfeed/feed.py`. |
+| Backend: `GET /jobs?city=Pune&q=analyst`, JSON, newest first | Done in `app.py`, deployed on Render. |
+| `NOTES.md`, max 10 lines | Done. |
+| Frontend track | Not done on purpose: the task says pick one track. |
 
-## Setup
+## What was fixed
+
+- `normalize_city`: alias lookup now ignores case.
+- `min_years`: takes the smallest number, so `"0-2 yrs"` is 0.
+- `dedupe`: ignores case, city aliases and URL tracking params (`?utm_source=...`).
+- `fresher_feed` (no test caught this): it deduped before filtering, so senior posts hid fresher ones. Now it filters first. Feed: 164 → 176 posts.
+
+## Extras
+
+- `search()` matches cities by alias (`bangalore` finds Bengaluru), ignores case in titles, sorts newest first with an `id` tie-break, never mutates its input, and dedupes even with `fresher_only=False`.
+- API: `limit` parameter (1–500, else 422), `fresher_only`, total count in the `X-Total-Count` header, a health check at `/` and interactive docs at `/docs`.
+- 28 extra tests (31 total) in `tests/test_extra.py` and `tests/test_search.py`; 8 of the 10 in `test_extra.py` fail on the original code.
+- `load()` works from any folder and reads UTF-8; missing fields don't crash; `conftest.py` makes plain `pytest -q` work.
+- GitHub Actions runs the tests on every push.
+
+## Run it
 
 ```
 python -m pip install -r requirements.txt
+python -m pytest -q                      # tests (one test: add ::test_name)
+python -m uvicorn app:app --reload       # API on http://127.0.0.1:8000
 ```
 
-## Run the tests
+`GET /jobs` parameters (all optional): `city`, `q` (title text), `fresher_only` (default `true`), `limit`.
 
-```
-python -m pytest -q
-```
+## Known limits
 
-Run one test: `python -m pytest -q tests/test_search.py::test_jobs_limit_caps_results_but_reports_total`
+- Duplicates are matched on company + title + city (as the original docstring says), which also drops about 69 posts that may be different jobs. See `NOTES.md`.
+- `"International"` would count as an internship and `"6 months"` is read as 6 years; neither appears in the data.
 
-## Run the API
-
-```
-python -m uvicorn app:app --reload
-```
-
-Then open http://127.0.0.1:8000/ (health check and links) or http://127.0.0.1:8000/docs (interactive docs).
-
-### Endpoints
-
-| Route | What it does |
-|---|---|
-| `GET /` | Health check with example links |
-| `GET /jobs` | Fresher jobs as a JSON list, newest first |
-
-`GET /jobs` parameters, all optional:
-
-| Parameter | Meaning |
-|---|---|
-| `city` | City or alias, case-insensitive (`bangalore` finds Bengaluru posts) |
-| `q` | Text to find in the job title, case-insensitive |
-| `fresher_only` | `true` (default) or `false` to include all experience levels |
-| `limit` | Maximum number of results, 1–500 (the total is in the `X-Total-Count` header) |
-
-Example: `GET /jobs?city=Pune&q=analyst`
-
-### Use it from Python
-
-```python
-from jobfeed.feed import load, search
-
-jobs = load()
-search(jobs, city="Pune", role_contains="analyst")   # fresher_only=True by default
-```
+More: `NOTES.md` (what broke and what changed), `PROMPTS.md` (AI prompts used), `MODULES.md` (work list and status).
